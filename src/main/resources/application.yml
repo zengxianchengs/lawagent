@@ -1,0 +1,14 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: LawAgent
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: qwen3.6:27b
+        options:
+          temperature: 0.7
+          num-ctx: 4096
