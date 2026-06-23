@@ -1,0 +1,50 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: law-ai-cloud
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+  ai:
+    openai:
+      # ============================================================
+      # API Key 配置（必填）
+      # 支持 OpenAI / DeepSeek / 通义千问 等兼容 OpenAI 协议的服务
+      # ============================================================
+      api-key: ${AI_API_KEY:sk-76fa8a27c3764ca485eb49d23a837186}
+
+      # ============================================================
+      # Base URL 配置（根据你使用的模型服务商修改）
+      #
+      # OpenAI:      https://api.openai.com
+      # DeepSeek:    https://api.deepseek.com
+      # 通义千问:    https://dashscope.aliyuncs.com/compatible-mode
+      # 硅基流动:    https://api.siliconflow.cn
+      # 月之暗面:    https://api.moonshot.cn
+      # ============================================================
+      base-url: ${AI_BASE_URL:https://api.deepseek.com}
+
+      chat:
+        options:
+          # ============================================================
+          # 模型名称配置（根据服务商修改）
+          #
+          # OpenAI:      gpt-4o / gpt-4o-mini / gpt-3.5-turbo
+          # DeepSeek:    deepseek-chat / deepseek-reasoner
+          # 通义千问:    qwen-plus / qwen-turbo / qwen-max
+          # 硅基流动:    deepseek-ai/DeepSeek-V3
+          # 月之暗面:    moonshot-v1-8k
+          # ============================================================
+          model: ${AI_MODEL:deepseek-chat}
+          temperature: 0.7
+          # 禁用 stream_options 参数（部分服务商不支持，会导致400错误）
+          stream-usage: false
+
+
+logging:
+  level:
+    org.example.aicloud: DEBUG

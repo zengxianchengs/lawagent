@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: law-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+    gateway:
+      # 路由配置
+      routes:
+        # 用户服务路由
+        - id: law-user
+          uri: lb://law-user
+          predicates:
+            - Path=/user/**
+
+        # AI对话服务路由（本地Ollama）
+        - id: law-chat
+          uri: lb://law-chat
+          predicates:
+            - Path=/chat/**
+
+        # 联网AI对话服务路由（云端API Key）
+        - id: law-ai-cloud
+          uri: lb://law-ai-cloud
+          predicates:
+            - Path=/ai/**
+
+      # 全局默认过滤器
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:
+      database: 0
+      timeout: 3000ms
+
+logging:
+  level:
+    org.example.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO

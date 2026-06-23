@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LawAgent - 法律AI助手</title>
+    <!-- Markdown渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 代码高亮 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/core.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/javascript.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/java.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/python.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/sql.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/bash.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/xml.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/languages/css.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --primary-bg: #eef2ff;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --thinking-bg: #f0f9ff;
+            --thinking-border: #7dd3fc;
+            --thinking-text: #0369a1;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+        /* 认证页面 */
+        .auth-overlay {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .auth-card {
+            background: var(--card-bg); border-radius: 16px; padding: 40px;
+            width: 420px; box-shadow: var(--shadow-lg);
+        }
+        .auth-card h1 { text-align: center; font-size: 28px; margin-bottom: 8px; color: var(--primary); }
+        .auth-card .subtitle { text-align: center; color: var(--text-light); margin-bottom: 30px; font-size: 14px; }
+        .auth-tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
+        .auth-tab {
+            flex: 1; text-align: center; padding: 10px; cursor: pointer;
+            font-weight: 600; color: var(--text-light); border-bottom: 2px solid transparent;
+            margin-bottom: -2px; transition: all 0.2s;
+        }
+        .auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 6px; font-size: 14px; }
+        .form-group input {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.2s;
+        }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-light); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-outline {
+            background: transparent; border: 1px solid var(--border);
+            color: var(--text-light); padding: 6px 12px; font-size: 13px; width: auto;
+        }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .auth-msg { text-align: center; margin-top: 12px; font-size: 13px; color: var(--danger); min-height: 20px; }
+        .auth-msg.success { color: var(--success); }
+
+        /* 主页面 */
+        .app-container { display: none; min-height: 100vh; }
+        .navbar {
+            background: var(--card-bg); border-bottom: 1px solid var(--border);
+            padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100;
+        }
+        .navbar-brand {
+            font-size: 20px; font-weight: 700; color: var(--primary);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .navbar-brand .icon {
+            width: 32px; height: 32px; background: var(--primary); color: white;
+            border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+        .navbar-user { display: flex; align-items: center; gap: 12px; }
+        .user-avatar {
+            width: 36px; height: 36px; background: var(--primary-bg); color: var(--primary);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 14px;
+        }
+        .user-name { font-weight: 500; font-size: 14px; }
+
+        /* 聊天区域 */
+        .chat-area {
+            max-width: 860px; margin: 0 auto; padding: 20px 24px;
+            display: flex; flex-direction: column; height: calc(100vh - 60px);
+        }
+        .mode-selector { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .mode-btn {
+            padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px;
+            cursor: pointer; font-size: 13px; font-weight: 500; background: var(--card-bg);
+            color: var(--text-light); transition: all 0.2s;
+        }
+        .mode-btn.active { background: var(--primary-bg); border-color: var(--primary); color: var(--primary); }
+        .mode-btn:hover:not(.active) { border-color: var(--primary-light); }
+        .mode-desc { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+        .messages { flex: 1; overflow-y: auto; padding-bottom: 20px; scroll-behavior: smooth; }
+        .message { margin-bottom: 16px; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .message-user { display: flex; justify-content: flex-end; }
+        .message-user .bubble {
+            background: var(--primary); color: white; padding: 10px 16px;
+            border-radius: 12px 12px 4px 12px; max-width: 70%; font-size: 14px; line-height: 1.5;
+        }
+        .message-ai { display: flex; justify-content: flex-start; }
+        .message-ai .bubble {
+            background: var(--card-bg); border: 1px solid var(--border); padding: 12px 16px;
+            border-radius: 12px 12px 12px 4px; max-width: 80%; font-size: 14px;
+            line-height: 1.6; box-shadow: var(--shadow);
+        }
+
+        /* 思考过程 */
+        .thinking-block {
+            background: var(--thinking-bg); border: 1px solid var(--thinking-border);
+            border-radius: 8px; padding: 10px 14px; margin-bottom: 10px;
+            font-size: 13px; color: var(--thinking-text); line-height: 1.5;
+        }
+        .thinking-header {
+            display: flex; align-items: center; gap: 6px; font-weight: 600;
+            font-size: 12px; margin-bottom: 6px; cursor: pointer; user-select: none;
+        }
+        .thinking-header .arrow { transition: transform 0.2s; font-size: 10px; }
+        .thinking-header .arrow.collapsed { transform: rotate(-90deg); }
+        .thinking-content { overflow: hidden; transition: max-height 0.3s ease; white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+        .thinking-content.collapsed { max-height: 0 !important; padding-top: 0; margin-top: 0; overflow: hidden; }
+
+        .thinking-indicator {
+            display: inline-flex; align-items: center; gap: 6px; color: var(--thinking-text);
+            font-size: 13px; font-weight: 500; padding: 4px 8px;
+        }
+        .thinking-dots { display: inline-flex; gap: 4px; }
+        .thinking-dots span {
+            width: 6px; height: 6px; background: var(--thinking-border);
+            border-radius: 50%; animation: thinkingPulse 1.4s ease-in-out infinite;
+        }
+        .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes thinkingPulse { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+
+        /* 输入区域 */
+        .input-area {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 12px; display: flex; gap: 8px; align-items: flex-end; box-shadow: var(--shadow);
+        }
+        .input-area textarea {
+            flex: 1; border: none; outline: none; font-size: 14px; resize: none;
+            line-height: 1.5; max-height: 120px; font-family: inherit; padding: 4px;
+        }
+        .input-area textarea::placeholder { color: var(--text-light); }
+        .send-btn {
+            background: var(--primary); color: white; border: none; border-radius: 8px;
+            padding: 8px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .send-btn:hover { background: var(--primary-light); }
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .send-btn.streaming { background: var(--danger); }
+        .send-btn.streaming:hover { background: #dc2626; }
+
+        /* 空状态 */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-light); }
+        .empty-state .big-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+        .empty-state p { font-size: 14px; }
+        .quick-prompts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 20px; }
+        .quick-prompt {
+            padding: 8px 14px; border: 1px solid var(--border); border-radius: 20px;
+            cursor: pointer; font-size: 13px; color: var(--text-light); transition: all 0.2s; background: var(--card-bg);
+        }
+        .quick-prompt:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-bg); }
+
+        .loading-spinner { display: inline-flex; align-items: center; gap: 4px; }
+        .loading-spinner span {
+            width: 8px; height: 8px; background: var(--primary); border-radius: 50%;
+            animation: bounce 1.4s ease-in-out infinite;
+        }
+        .loading-spinner span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-spinner span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%,80%,100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        .answer-content { word-break: break-word; padding-top: 8px; }
+
+        /* Markdown渲染样式 */
+        .md-content { font-size: 14px; line-height: 1.8; }
+        .md-content h1 { font-size: 1.5em; font-weight: 700; margin: 20px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+        .md-content h2 { font-size: 1.3em; font-weight: 700; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--primary); }
+        .md-content h2:first-child { margin-top: 0; }
+        .md-content h3 { font-size: 1.15em; font-weight: 600; margin: 20px 0 8px; color: #334155; }
+        .md-content h4 { font-size: 1.05em; font-weight: 600; margin: 14px 0 6px; }
+        .md-content p { margin: 12px 0; line-height: 1.8; }
+        .md-content p + p { margin-top: 16px; }
+        .md-content ul, .md-content ol { padding-left: 24px; margin: 12px 0; }
+        .md-content li { margin: 6px 0; line-height: 1.7; }
+        .md-content li > p { margin: 4px 0; }
+        .md-content li > ul, .md-content li > ol { margin: 6px 0; }
+        .md-content blockquote {
+            border-left: 3px solid var(--primary); padding: 10px 16px;
+            margin: 14px 0; background: var(--primary-bg); border-radius: 0 6px 6px 0;
+            color: var(--text-light);
+        }
+        .md-content code {
+            background: #f1f5f9; padding: 2px 5px; border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.88em; color: #e11d48;
+        }
+        .md-content pre {
+            background: #1e293b; border-radius: 8px; padding: 14px 16px;
+            margin: 14px 0; overflow-x: auto; position: relative;
+        }
+        .md-content pre code {
+            background: none; padding: 0; color: #e2e8f0;
+            font-size: 13px; line-height: 1.5;
+        }
+        .md-content table {
+            width: 100%; border-collapse: collapse; margin: 10px 0;
+            font-size: 13px; border-radius: 6px; overflow: hidden;
+        }
+        .md-content thead th {
+            background: #f1f5f9; font-weight: 600; text-align: left;
+            padding: 8px 12px; border-bottom: 2px solid var(--border);
+        }
+        .md-content tbody td {
+            padding: 8px 12px; border-bottom: 1px solid var(--border);
+        }
+        .md-content tbody tr:hover { background: #f8fafc; }
+        .md-content hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+        .md-content a { color: var(--primary); text-decoration: none; }
+        .md-content a:hover { text-decoration: underline; }
+        .md-content strong { font-weight: 600; }
+        .md-content img { max-width: 100%; border-radius: 8px; margin: 8px 0; }
+
+        @media (max-width: 640px) {
+            .auth-card { width: 90%; padding: 24px; }
+            .chat-area { padding: 12px; }
+            .navbar { padding: 10px 16px; }
+            .message-ai .bubble, .message-user .bubble { max-width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 认证页面 -->
+<div id="authPage" class="auth-overlay">
+    <div class="auth-card">
+        <h1>&#x2696;&#xFE0F; LawAgent</h1>
+        <p class="subtitle">法律AI助手 &middot; 智能问答与深度分析</p>
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchTab('login')">登录</div>
+            <div class="auth-tab" onclick="switchTab('register')">注册</div>
+        </div>
+        <div id="loginForm" class="auth-form active">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="loginUsername" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="loginPassword" placeholder="请输入密码">
+            </div>
+            <button class="btn btn-primary" onclick="handleLogin()" id="loginBtn">登录</button>
+            <div id="loginMsg" class="auth-msg"></div>
+        </div>
+        <div id="registerForm" class="auth-form">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="regUsername" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="regPassword" placeholder="请输入密码">
+            </div>
+            <div class="form-group">
+                <label>昵称（可选）</label>
+                <input type="text" id="regNickname" placeholder="显示名称，不填则使用用户名">
+            </div>
+            <button class="btn btn-primary" onclick="handleRegister()" id="regBtn">注册</button>
+            <div id="regMsg" class="auth-msg"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 主应用页面 -->
+<div id="appPage" class="app-container">
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <div class="icon">&#x2696;</div>
+            LawAgent
+        </div>
+        <div class="navbar-user">
+            <div class="user-avatar" id="userAvatar"></div>
+            <span class="user-name" id="displayName"></span>
+            <button class="btn-outline" onclick="handleLogout()">退出登录</button>
+        </div>
+    </nav>
+    <div class="chat-area">
+        <div class="mode-selector">
+            <div class="mode-btn active" onclick="switchMode('stream-thinking')" id="modeStreamThinking">
+                &#x1F9E0; 思考流式
+                <div class="mode-desc">本地AI思考+结果</div>
+            </div>
+            <div class="mode-btn" onclick="switchMode('stream')" id="modeStream">
+                &#x1F4DD; 流式对话
+                <div class="mode-desc">本地AI逐字输出</div>
+            </div>
+            <div class="mode-btn" onclick="switchMode('ask')" id="modeAsk">
+                &#x1F4AC; 同步对话
+                <div class="mode-desc">本地AI完整回复</div>
+            </div>
+            <div class="mode-btn" onclick="switchMode('cloud-thinking')" id="modeCloudThinking">
+                &#x2601;&#xFE0F; 联网思考
+                <div class="mode-desc">云端AI思考+结果</div>
+            </div>
+            <div class="mode-btn" onclick="switchMode('cloud-stream')" id="modeCloudStream">
+                &#x1F310; 联网流式
+                <div class="mode-desc">云端AI逐字输出</div>
+            </div>
+        </div>
+        <div class="messages" id="messagesArea">
+            <div class="empty-state" id="emptyState">
+                <div class="big-icon">&#x2696;&#xFE0F;</div>
+                <h3>欢迎使用 LawAgent 法律AI助手</h3>
+                <p>请输入您的问题，AI将为您提供专业的法律分析</p>
+                <div class="quick-prompts">
+                    <div class="quick-prompt" onclick="sendQuickPrompt('请介绍一下中国法律体系的基本框架')">法律体系框架</div>
+                    <div class="quick-prompt" onclick="sendQuickPrompt('合同纠纷的常见类型和处理方式有哪些')">合同纠纷分析</div>
+                    <div class="quick-prompt" onclick="sendQuickPrompt('劳动争议仲裁的流程是怎样的')">劳动仲裁流程</div>
+                    <div class="quick-prompt" onclick="sendQuickPrompt('知识产权侵权的认定标准是什么')">知识产权侵权</div>
+                </div>
+            </div>
+        </div>
+        <div class="input-area">
+            <textarea id="messageInput" placeholder="输入您的法律问题..." rows="1"
+                      onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+            <button class="send-btn" onclick="handleSend()" id="sendBtn">发送</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== 全局状态 =====
+let token = localStorage.getItem('lawAgent_token') || '';
+let currentMode = 'stream-thinking';
+let isStreaming = false;
+let abortController = null;
+
+// ===== ThinkTagParser：解析qwen3思考标签（实时逐字输出版） =====
+class ThinkTagParser {
+    constructor() {
+        this.fullText = '';  // 累积所有原始文本
+    }
+
+    // 每收到一个token就追加并重新解析状态
+    addChunk(chunk) {
+        this.fullText += chunk;
+        return this.getState();
+    }
+
+    getState() {
+        const THINK_START = '\u003Cthink\u003E';
+        const THINK_END = '\u003C/think\u003E';
+
+        let thinking = '';
+        let content = '';
+        let inThinking = false;
+
+        const startIdx = this.fullText.indexOf(THINK_START);
+        if (startIdx === -1) {
+            // 没有<think>标签，全部当作正式内容
+            content = this.fullText;
+            inThinking = false;
+        } else {
+            // 找到<think>标签
+            content = this.fullText.substring(0, startIdx); // <think>之前的内容
+            const afterStart = this.fullText.substring(startIdx + THINK_START.length);
+
+            const endIdx = afterStart.indexOf(THINK_END);
+            if (endIdx === -1) {
+                // 还没遇到</think>，仍在思考中
+                thinking = afterStart;
+                inThinking = true;
+            } else {
+                // 找到</think>，思考结束
+                thinking = afterStart.substring(0, endIdx);
+                content += afterStart.substring(endIdx + THINK_END.length);
+                inThinking = false;
+            }
+        }
+
+        return {
+            thinking: thinking.replace(/^\n/, ''),
+            content: content.replace(/^\n/, ''),
+            inThinking
+        };
+    }
+}
+
+// ===== SSE流解析器：从原始流中提取纯文本token =====
+// SSE协议中，一个事件可能包含多行data，用\n分隔：
+//   data:第一行\ndata:第二行\n\n
+// 多行data之间的隐含换行必须保留，空行表示事件结束
+class SSEParser {
+    constructor(onToken) {
+        this.onToken = onToken;  // 每解析出一个完整事件的回调
+        this.buffer = '';
+        this.dataLines = [];     // 当前事件的data行累积
+    }
+
+    // 输入原始字节解码后的文本
+    feed(rawText) {
+        this.buffer += rawText;
+        const lines = this.buffer.split('\n');
+        // 最后一行可能不完整，保留在buffer中
+        this.buffer = lines.pop() || '';
+
+        for (const line of lines) {
+            if (line.startsWith('data:')) {
+                // 累积当前事件的data行
+                this.dataLines.push(line.substring(5));
+            } else if (line.trim() === '') {
+                // 空行 = 事件边界，将累积的data行用\n连接后输出
+                if (this.dataLines.length > 0) {
+                    const data = this.dataLines.join('\n');
+                    this.onToken(data);
+                    this.dataLines = [];
+                }
+            }
+        }
+    }
+
+    // 流结束时处理剩余buffer
+    flush() {
+        // 输出未完成的事件数据
+        if (this.dataLines.length > 0) {
+            const data = this.dataLines.join('\n');
+            this.onToken(data);
+            this.dataLines = [];
+        }
+        if (this.buffer.startsWith('data:')) {
+            this.onToken(this.buffer.substring(5));
+        } else if (this.buffer.trim()) {
+            this.onToken(this.buffer);
+        }
+        this.buffer = '';
+    }
+}
+
+// ===== 页面初始化 =====
+document.addEventListener('DOMContentLoaded', () => {
+    if (token) verifyToken();
+    else showAuthPage();
+
+    // 回车键监听：登录/注册表单
+    document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+    document.getElementById('regPassword').addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+});
+
+// ===== 认证功能 =====
+function switchTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    if (tab === 'login') {
+        document.querySelectorAll('.auth-tab')[0].classList.add('active');
+        document.getElementById('loginForm').classList.add('active');
+    } else {
+        document.querySelectorAll('.auth-tab')[1].classList.add('active');
+        document.getElementById('registerForm').classList.add('active');
+    }
+    document.getElementById('loginMsg').textContent = '';
+    document.getElementById('regMsg').textContent = '';
+}
+
+async function handleLogin() {
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+    const msgEl = document.getElementById('loginMsg');
+    const btn = document.getElementById('loginBtn');
+
+    if (!username || !password) { msgEl.textContent = '请输入用户名和密码'; msgEl.className = 'auth-msg'; return; }
+
+    btn.disabled = true; btn.textContent = '登录中...'; msgEl.textContent = '';
+    try {
+        const formData = new FormData();
+        formData.append('username', username);
+        formData.append('password', password);
+        const res = await fetch('/user/login', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.code === 200) {
+            token = data.data; localStorage.setItem('lawAgent_token', token);
+            msgEl.textContent = '登录成功！'; msgEl.className = 'auth-msg success';
+            setTimeout(() => showAppPage(), 500);
+            loadUserInfo();
+        } else { msgEl.textContent = data.message || '登录失败'; msgEl.className = 'auth-msg'; }
+    } catch (e) { msgEl.textContent = '网络错误，请重试'; msgEl.className = 'auth-msg'; }
+    finally { btn.disabled = false; btn.textContent = '登录'; }
+}
+
+async function handleRegister() {
+    const username = document.getElementById('regUsername').value.trim();
+    const password = document.getElementById('regPassword').value.trim();
+    const nickname = document.getElementById('regNickname').value.trim();
+    const msgEl = document.getElementById('regMsg');
+    const btn = document.getElementById('regBtn');
+
+    if (!username || !password) { msgEl.textContent = '请输入用户名和密码'; msgEl.className = 'auth-msg'; return; }
+
+    btn.disabled = true; btn.textContent = '注册中...'; msgEl.textContent = '';
+    try {
+        const formData = new FormData();
+        formData.append('username', username);
+        formData.append('password', password);
+        formData.append('nickname', nickname);
+        const res = await fetch('/user/register', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.code === 200) { msgEl.textContent = '注册成功！请切换到登录页面登录'; msgEl.className = 'auth-msg success'; }
+        else { msgEl.textContent = data.message || '注册失败'; msgEl.className = 'auth-msg'; }
+    } catch (e) { msgEl.textContent = '网络错误，请重试'; msgEl.className = 'auth-msg'; }
+    finally { btn.disabled = false; btn.textContent = '注册'; }
+}
+
+async function verifyToken() {
+    try {
+        const res = await fetch('/user/verify', { headers: { 'Authorization': token } });
+        const data = await res.json();
+        if (data.code === 200) { showAppPage(); loadUserInfo(); }
+        else { token = ''; localStorage.removeItem('lawAgent_token'); showAuthPage(); }
+    } catch (e) { token = ''; localStorage.removeItem('lawAgent_token'); showAuthPage(); }
+}
+
+async function loadUserInfo() {
+    try {
+        const res = await fetch('/user/info', { headers: { 'Authorization': token } });
+        const data = await res.json();
+        if (data.code === 200 && data.data) {
+            const nickname = data.data.nickname || data.data.username;
+            document.getElementById('displayName').textContent = nickname;
+            document.getElementById('userAvatar').textContent = nickname.charAt(0).toUpperCase();
+        }
+    } catch (e) { console.error('获取用户信息失败', e); }
+}
+
+async function handleLogout() {
+    try { await fetch('/user/logout', { method: 'POST', headers: { 'Authorization': token } }); } catch (e) {}
+    token = ''; localStorage.removeItem('lawAgent_token');
+    showAuthPage();
+    document.getElementById('messagesArea').innerHTML = '';
+    document.getElementById('messageInput').value = '';
+}
+
+function showAuthPage() { document.getElementById('authPage').style.display = 'flex'; document.getElementById('appPage').style.display = 'none'; }
+function showAppPage() { document.getElementById('authPage').style.display = 'none'; document.getElementById('appPage').style.display = 'block'; }
+
+// ===== 模式切换 =====
+function switchMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    const idMap = {
+        'stream-thinking': 'modeStreamThinking',
+        'stream': 'modeStream',
+        'ask': 'modeAsk',
+        'cloud-thinking': 'modeCloudThinking',
+        'cloud-stream': 'modeCloudStream'
+    };
+    document.getElementById(idMap[mode]).classList.add('active');
+}
+
+// ===== 消息发送 =====
+function handleKeyDown(event) { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); handleSend(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+function sendQuickPrompt(text) { document.getElementById('messageInput').value = text; handleSend(); }
+
+async function handleSend() {
+    if (isStreaming) { if (abortController) abortController.abort(); stopStreaming(); return; }
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    if (!message) return;
+    input.value = ''; input.style.height = 'auto';
+    const emptyState = document.getElementById('emptyState');
+    if (emptyState) emptyState.remove();
+    addUserMessage(message);
+
+    if (currentMode === 'stream-thinking') await sendStreamThinking(message, '/chat/stream-thinking');
+    else if (currentMode === 'stream') await sendStream(message, '/chat/stream');
+    else if (currentMode === 'cloud-thinking') await sendStreamThinking(message, '/ai/stream-thinking');
+    else if (currentMode === 'cloud-stream') await sendStream(message, '/ai/stream');
+    else await sendAsk(message);
+}
+
+function addUserMessage(text) {
+    const area = document.getElementById('messagesArea');
+    const div = document.createElement('div');
+    div.className = 'message message-user';
+    div.innerHTML = '<div class="bubble">' + escapeHtml(text) + '</div>';
+    area.appendChild(div);
+    scrollToBottom();
+}
+
+function createAIMessage() {
+    const area = document.getElementById('messagesArea');
+    const div = document.createElement('div');
+    div.className = 'message message-ai';
+    div.innerHTML = '<div class="bubble"><div class="loading-spinner"><span></span><span></span><span></span></div></div>';
+    area.appendChild(div);
+    scrollToBottom();
+    return div;
+}
+
+function stopStreaming() {
+    isStreaming = false;
+    const btn = document.getElementById('sendBtn');
+    btn.textContent = '发送'; btn.classList.remove('streaming');
+}
+
+function scrollToBottom() {
+    const area = document.getElementById('messagesArea');
+    area.scrollTop = area.scrollHeight;
+}
+
+// ===== 同步对话 =====
+async function sendAsk(message) {
+    const msgDiv = createAIMessage();
+    const bubble = msgDiv.querySelector('.bubble');
+    try {
+        const res = await fetch('/chat/ask?message=' + encodeURIComponent(message), { headers: { 'Authorization': token } });
+        if (res.status === 401) { bubble.innerHTML = '<span style="color:var(--danger)">登录已过期，请重新登录</span>'; handleLogout(); return; }
+        const text = await res.text();
+        try { const json = JSON.parse(text); if (json.code && json.code !== 200) { bubble.innerHTML = '<span style="color:var(--danger)">' + escapeHtml(json.message) + '</span>'; return; } } catch(e) {}
+        bubble.innerHTML = processStaticThinkTags(text);
+    } catch (e) { bubble.innerHTML = '<span style="color:var(--danger)">请求失败，请重试</span>'; }
+    scrollToBottom();
+}
+
+// ===== 流式对话 =====
+async function sendStream(message, endpoint) {
+    endpoint = endpoint || '/chat/stream';
+    isStreaming = true;
+    const btn = document.getElementById('sendBtn');
+    btn.textContent = '停止'; btn.classList.add('streaming');
+    const msgDiv = createAIMessage();
+    const bubble = msgDiv.querySelector('.bubble');
+    bubble.innerHTML = '';
+    abortController = new AbortController();
+    let hasContent = false;
+
+    try {
+        const res = await fetch(endpoint + '?message=' + encodeURIComponent(message), {
+            headers: { 'Authorization': token }, signal: abortController.signal
+        });
+        if (res.status === 401) { bubble.innerHTML = '<span style="color:var(--danger)">登录已过期</span>'; handleLogout(); stopStreaming(); return; }
+        if (!res.ok) { bubble.innerHTML = '<span style="color:var(--danger)">请求失败(状态码:' + res.status + ')</span>'; stopStreaming(); return; }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let fullText = '';
+
+        // 使用SSE解析器逐token提取并实时显示
+        const sseParser = new SSEParser((tokenText) => {
+            fullText += tokenText;
+            hasContent = true;
+            bubble.innerHTML = processStaticThinkTags(fullText);
+            scrollToBottom();
+        });
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            sseParser.feed(decoder.decode(value, { stream: true }));
+        }
+        sseParser.flush();
+        // 最终渲染
+        if (fullText) bubble.innerHTML = processStaticThinkTags(fullText);
+    } catch (e) {
+        if (e.name !== 'AbortError' && !hasContent) {
+            bubble.innerHTML = '<span style="color:var(--danger)">请求失败，请重试</span>';
+        }
+    }
+    stopStreaming();
+}
+
+// ===== 思考流式对话 =====
+async function sendStreamThinking(message, endpoint) {
+    endpoint = endpoint || '/chat/stream-thinking';
+    isStreaming = true;
+    const btn = document.getElementById('sendBtn');
+    btn.textContent = '停止'; btn.classList.add('streaming');
+    const msgDiv = createAIMessage();
+    const bubble = msgDiv.querySelector('.bubble');
+
+    // 创建UI结构
+    const thinkingIndicatorId = 'ti_' + Date.now();
+    const thinkingAreaId = 'ta_' + Date.now();
+    const answerAreaId = 'aa_' + Date.now();
+
+    bubble.innerHTML =
+        '<div class="thinking-indicator" id="' + thinkingIndicatorId + '">' +
+        '<div class="thinking-dots"><span></span><span></span><span></span></div>' +
+        'AI正在思考...</div>' +
+        '<div id="' + thinkingAreaId + '"></div>' +
+        '<div class="answer-content" id="' + answerAreaId + '"></div>';
+
+    abortController = new AbortController();
+    const parser = new ThinkTagParser();
+    let thinkingCollapsed = false;
+    let hasReceivedContent = false;
+
+    // UI更新函数：每收到一个token就调用
+    function updateUI(result) {
+        const tiEl = document.getElementById(thinkingIndicatorId);
+        const taEl = document.getElementById(thinkingAreaId);
+        const aaEl = document.getElementById(answerAreaId);
+
+        if (result.inThinking) {
+            // 正在思考中：实时显示思考内容
+            if (tiEl) tiEl.innerHTML =
+                '<div class="thinking-dots"><span></span><span></span><span></span></div>' +
+                'AI正在深度思考...';
+            if (taEl && result.thinking) {
+                taEl.innerHTML =
+                    '<div class="thinking-block">' +
+                    '<div class="thinking-header" onclick="toggleThinking(this)">' +
+                    '&#x1F9E0; 思考过程 <span class="arrow">&#x25BC;</span></div>' +
+                    '<div class="thinking-content">' + escapeHtml(result.thinking) + '</div></div>';
+            }
+        } else {
+            // 思考结束，显示正式回答
+            if (result.content) {
+                if (tiEl) tiEl.style.display = 'none';
+                // 首次收到正式内容时，折叠思考区域
+                if (!thinkingCollapsed && result.thinking) {
+                    thinkingCollapsed = true;
+                    if (taEl) {
+                        taEl.innerHTML =
+                            '<div class="thinking-block">' +
+                            '<div class="thinking-header" onclick="toggleThinking(this)">' +
+                            '&#x1F9E0; 思考过程 <span class="arrow collapsed">&#x25BC;</span></div>' +
+                            '<div class="thinking-content collapsed">' + escapeHtml(result.thinking) + '</div></div>';
+                    }
+                }
+                if (aaEl) aaEl.innerHTML = renderMarkdown(result.content);
+            }
+        }
+        scrollToBottom();
+    }
+
+    try {
+        const res = await fetch(endpoint + '?message=' + encodeURIComponent(message), {
+            headers: { 'Authorization': token }, signal: abortController.signal
+        });
+        if (res.status === 401) {
+            bubble.innerHTML = '<span style="color:var(--danger)">登录已过期</span>';
+            handleLogout(); stopStreaming(); return;
+        }
+        if (!res.ok) {
+            bubble.innerHTML = '<span style="color:var(--danger)">请求失败(状态码:' + res.status + ')</span>';
+            stopStreaming(); return;
+        }
+
+        // 检查是否返回了JSON格式的401错误
+        const contentType = res.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            const data = await res.json();
+            if (data.code === 401) {
+                bubble.innerHTML = '<span style="color:var(--danger)">登录已过期</span>';
+                handleLogout(); stopStreaming(); return;
+            }
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+
+        // SSE解析 + ThinkTag解析，每个token实时更新UI
+        const sseParser = new SSEParser((tokenText) => {
+            const result = parser.addChunk(tokenText);
+            hasReceivedContent = true;
+            updateUI(result);
+        });
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            sseParser.feed(decoder.decode(value, { stream: true }));
+        }
+        sseParser.flush();
+
+        // 最终状态
+        const finalResult = parser.getState();
+        const tiEl = document.getElementById(thinkingIndicatorId);
+        const taEl = document.getElementById(thinkingAreaId);
+        const aaEl = document.getElementById(answerAreaId);
+
+        if (tiEl) tiEl.style.display = 'none';
+        if (finalResult.thinking && taEl) {
+            taEl.innerHTML =
+                '<div class="thinking-block">' +
+                '<div class="thinking-header" onclick="toggleThinking(this)">' +
+                '&#x1F9E0; 思考过程 <span class="arrow collapsed">&#x25BC;</span></div>' +
+                '<div class="thinking-content collapsed">' + escapeHtml(finalResult.thinking) + '</div></div>';
+        }
+        if (finalResult.content && aaEl) {
+            aaEl.innerHTML = renderMarkdown(finalResult.content);
+        }
+
+    } catch (e) {
+        if (e.name !== 'AbortError' && !hasReceivedContent) {
+            bubble.innerHTML = '<span style="color:var(--danger)">请求失败，请重试</span>';
+        }
+    }
+
+    stopStreaming();
+}
+
+// ===== 工具函数 =====
+function toggleThinking(headerEl) {
+    const content = headerEl.nextElementSibling;
+    const arrow = headerEl.querySelector('.arrow');
+    if (content.classList.contains('collapsed')) {
+        content.classList.remove('collapsed'); arrow.classList.remove('collapsed');
+    } else {
+        content.classList.add('collapsed'); arrow.classList.add('collapsed');
+    }
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// 渲染Markdown内容
+function renderMarkdown(text) {
+    if (!text || !text.trim()) return '';
+    try {
+        // 配置marked
+        marked.setOptions({
+            highlight: function(code, lang) {
+                if (lang && hljs.getLanguage(lang)) {
+                    try { return hljs.highlight(code, { language: lang }).value; } catch(e) {}
+                }
+                try { return hljs.highlightAuto(code).value; } catch(e) {}
+                return code;
+            },
+            breaks: true,
+            gfm: true
+        });
+        // 对输入文本进行预处理：确保各层次结构之间有充分的间距和正确的Markdown格式
+        let processed = text
+            // 确保标题标记前有换行（处理模型输出“xxx###”粘连的情况）
+            .replace(/([^\n])(#{1,6}\s)/g, '$1\n\n$2')
+            // 清理独立的 ### 标记（模型有时用作装饰分隔符，不跟标题文字）
+            .replace(/^#{1,6}\s*$/gm, '')
+            // 统一步骤标题格式：无论模型输出 "### 第X步" 还是 "第X步"，统一转为 "## 第X步"
+            .replace(/^(#{1,6}\s*)?第([一二三四五六七八九十\d]+)步([\uff1a:].*)/gm, '\n\n## 第$2步$3')
+            // 将“最后，xxx：”转为三级标题（去掉已有的#标记）
+            .replace(/^(#{1,6}\s*)?最后([\uff0c,].*[\uff1a:].*)/gm, '\n\n### 最后$2')
+            // “总结”标题统一为二级标题
+            .replace(/^(#{1,6}\s*)?总结\s*$/gm, '\n\n## 总结')
+            // 数字序号前加空行: "1." "2." or "1、" "2、"
+            .replace(/\n(\d+[\.\u3001]\s*)/g, '\n\n$1')
+            // 无序列表项前加空行
+            .replace(/\n([\-\*]\s)/g, '\n\n$1')
+            // Markdown标题前加空行
+            .replace(/\n(#{1,6}\s)/g, '\n\n$1')
+            // 加粗开头的独立行前加空行（如 "**生命只有一次...**"）
+            .replace(/\n(\*\*[^\*]+\*\*)/g, '\n\n$1')
+            // 清理多余空行（最多保留两个换行）
+            .replace(/\n{3,}/g, '\n\n');
+        return '<div class="md-content">' + marked.parse(processed) + '</div>';
+    } catch (e) {
+        return '<div class="md-content"><p>' + escapeHtml(text).replace(/\n/g, '</p><p>') + '</p></div>';
+    }
+}
+
+function processStaticThinkTags(text) {
+    const THINK_START = '\u003Cthink\u003E';
+    const THINK_END = '\u003C/think\u003E';
+    let html = '';
+    let remaining = text;
+
+    while (remaining.length > 0) {
+        const startIdx = remaining.indexOf(THINK_START);
+        if (startIdx === -1) {
+            html += renderMarkdown(remaining);
+            break;
+        }
+        if (startIdx > 0) html += renderMarkdown(remaining.substring(0, startIdx));
+
+        const endIdx = remaining.indexOf(THINK_END, startIdx + THINK_START.length);
+        if (endIdx === -1) {
+            const thinking = remaining.substring(startIdx + THINK_START.length);
+            html += '<div class="thinking-block">' +
+                '<div class="thinking-header" onclick="toggleThinking(this)">' +
+                '&#x1F9E0; 思考过程 <span class="arrow">&#x25BC;</span></div>' +
+                '<div class="thinking-content collapsed">' + escapeHtml(thinking) + '</div></div>';
+            break;
+        }
+
+        const thinking = remaining.substring(startIdx + THINK_START.length, endIdx).trim();
+        if (thinking) {
+            html += '<div class="thinking-block">' +
+                '<div class="thinking-header" onclick="toggleThinking(this)">' +
+                '&#x1F9E0; 思考过程 <span class="arrow">&#x25BC;</span></div>' +
+                '<div class="thinking-content collapsed">' + escapeHtml(thinking) + '</div></div>';
+        }
+        remaining = remaining.substring(endIdx + THINK_END.length);
+    }
+    return html;
+}
+</script>
+</body>
+</html>
